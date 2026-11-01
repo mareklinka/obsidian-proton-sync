@@ -59,7 +59,7 @@ class ProtonDriveApi {
   public constructor(private readonly client: ProtonDriveClient) {}
 
   public getRootFolder(): Effect.Effect<ProtonFolder, MyFilesRootFilesNotFound | GenericProtonDriveError> {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       const node = yield* Effect.tryPromise<NodeEntity, GenericProtonDriveError>({
         try: async () => await this.client.getMyFilesRootFolder(),
         catch: () => new GenericProtonDriveError()
@@ -504,7 +504,7 @@ class ProtonDriveApi {
       id: new ProtonFileId(node.uid),
       modifiedAt: node.modificationTime,
       parentId: node.parentUid ? Option.some(new ProtonFolderId(node.parentUid)) : Option.none(),
-      sha1: Option.fromNullable(node.activeRevision?.claimedDigests?.sha1)
+      sha1: Option.fromNullishOr(node.activeRevision?.claimedDigests?.sha1)
     };
   }
 }

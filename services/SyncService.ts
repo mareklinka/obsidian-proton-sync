@@ -121,7 +121,7 @@ class SyncService {
     | FileUploadError,
     never
   > {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       if (this.#stateSubject.value.state !== 'idle' && this.#stateSubject.value.state !== 'auth') {
         yield* new SyncAlreadyInProgressError();
       }
@@ -134,7 +134,7 @@ class SyncService {
         Effect.catchTag('ProtonRequestCancelledError', error =>
           Effect.fail(new SyncCancelledError({ reason: error.reason }))
         ),
-        Effect.tapBoth({ onSuccess: () => idleEffect, onFailure: () => idleEffect })
+        Effect.ensuring(idleEffect)
       );
     });
   }
@@ -155,7 +155,7 @@ class SyncService {
     | NotAFolderError,
     never
   > {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       if (this.#stateSubject.value.state !== 'idle' && this.#stateSubject.value.state !== 'auth') {
         yield* new SyncAlreadyInProgressError();
       }
@@ -168,7 +168,7 @@ class SyncService {
         Effect.catchTag('ProtonRequestCancelledError', error =>
           Effect.fail(new SyncCancelledError({ reason: error.reason }))
         ),
-        Effect.tapBoth({ onSuccess: () => idleEffect, onFailure: () => idleEffect })
+        Effect.ensuring(idleEffect)
       );
     });
   }
@@ -191,7 +191,7 @@ class SyncService {
     | ProtonRequestCancelledError,
     never
   > {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       const logger = this.#logger.withScope('push');
       const timingLogger = logger.withScope(SYNC_TIMING_SCOPE);
       const resolveConflict = this.#createConflictResolver('push', conflictResolver, logger);
@@ -218,7 +218,7 @@ class SyncService {
       const remoteRoot = yield* this.#withTiming(
         timingLogger,
         'Computed remote file tree',
-        Effect.gen(this, function* () {
+        Effect.gen({ self: this }, function* () {
           const remoteConfigRootFolder = yield* getRemoteRoot(vaultRootNodeId.value, signal);
 
           if (Option.isNone(remoteConfigRootFolder)) {
@@ -237,7 +237,7 @@ class SyncService {
 
       const remoteFileStateSnapshot = createRemoteFileStateSnapshot(remoteRoot);
 
-      yield* Effect.gen(this, function* () {
+      yield* Effect.gen({ self: this }, function* () {
         this.#stateSubject.next({ state: 'pushing', subState: 'diffComputation', totalItems: 0, processedItems: 0 });
         const storedRemoteFileStateSnapshot = getObsidianSettingsStore().getRemoteFileStateSnapshot();
 
@@ -317,7 +317,7 @@ class SyncService {
     | ProtonRequestCancelledError,
     never
   > {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       const logger = this.#logger.withScope('pull');
       const timingLogger = logger.withScope(SYNC_TIMING_SCOPE);
       const resolveConflict = this.#createConflictResolver('pull', conflictResolver, logger);
@@ -341,7 +341,7 @@ class SyncService {
       const remoteRoot = yield* this.#withTiming(
         timingLogger,
         'Computed remote file tree',
-        Effect.gen(this, function* () {
+        Effect.gen({ self: this }, function* () {
           const remoteConfigRootFolder = yield* getRemoteRoot(vaultRootNodeId.value, signal);
 
           if (Option.isNone(remoteConfigRootFolder)) {
@@ -360,7 +360,7 @@ class SyncService {
 
       const remoteFileStateSnapshot = createRemoteFileStateSnapshot(remoteRoot);
 
-      yield* Effect.gen(this, function* () {
+      yield* Effect.gen({ self: this }, function* () {
         this.#stateSubject.next({ state: 'pulling', subState: 'diffComputation', totalItems: 0, processedItems: 0 });
         const storedRemoteFileStateSnapshot = getObsidianSettingsStore().getRemoteFileStateSnapshot();
 
@@ -469,7 +469,7 @@ class SyncService {
     logger: ReturnType<typeof getLogger>,
     resolveConflict: ConflictActionResolver
   ): Effect.Effect<Array<PushSyncOperation>, never, never> {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       const syncOps: Array<PushSyncOperation> = [];
 
       const q: Array<{ local: VaultFolder; remote: ProtonRecursiveFolder; relativePath: string }> = [
@@ -582,7 +582,7 @@ class SyncService {
     logger: ReturnType<typeof getLogger>,
     resolveConflict: ConflictActionResolver
   ): Effect.Effect<Array<PushSyncOperation>, never, never> {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       const syncOps: Array<PushSyncOperation> = [];
 
       const q: Array<{ local: VaultFolder; remote: ProtonRecursiveFolder }> = [
@@ -769,7 +769,7 @@ class SyncService {
     logger: ReturnType<typeof getLogger>,
     resolveConflict: ConflictActionResolver
   ): Effect.Effect<PullCreationPlan, never, never> {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       const localFolderCreatePaths = new Set<string>();
       const localFileWrites = new Map<string, LocalFileWrite>();
       const replacementFileDeletePaths = new Set<string>();
@@ -935,7 +935,7 @@ class SyncService {
     logger: ReturnType<typeof getLogger>,
     resolveConflict: ConflictActionResolver
   ): Effect.Effect<{ localFileDeletePaths: Set<string>; localFolderDeletePaths: Set<string> }, never, never> {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       const localFileDeletePaths = new Set<string>();
       const localFolderDeletePaths = new Set<string>();
 

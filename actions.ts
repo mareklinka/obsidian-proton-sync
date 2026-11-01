@@ -79,7 +79,7 @@ export function pushVault(app: App): Effect.Effect<void, never, never> {
       )
     );
   }).pipe(
-    Effect.tapBoth({ onSuccess: finalizeSync, onFailure: finalizeSync }),
+    Effect.ensuring(finalizeSync()),
     Effect.catchTag('SyncAlreadyInProgressError', () =>
       Effect.sync(() => {
         progressModal.close();
@@ -111,7 +111,7 @@ export function pushVault(app: App): Effect.Effect<void, never, never> {
         new Notice(t.actions.notices.syncCancelled);
       })
     ),
-    Effect.catchAll(e => {
+    Effect.catch(e => {
       getLogger('SyncActions').error('Push failed', e);
       return Effect.sync(() => {
         progressModal.markFailed(t.actions.notices.pushFailed);
@@ -162,7 +162,7 @@ export function pullVault(app: App): Effect.Effect<void, never, never> {
       )
     );
   }).pipe(
-    Effect.tapBoth({ onSuccess: finalizeSync, onFailure: finalizeSync }),
+    Effect.ensuring(finalizeSync()),
     Effect.catchTag('SyncAlreadyInProgressError', () =>
       Effect.sync(() => {
         progressModal.close();
@@ -182,7 +182,7 @@ export function pullVault(app: App): Effect.Effect<void, never, never> {
         new Notice(t.actions.notices.syncCancelled);
       })
     ),
-    Effect.catchAll(e => {
+    Effect.catch(e => {
       getLogger('SyncActions').error('Pull failed', e);
       return Effect.sync(() => {
         progressModal.markFailed(t.actions.notices.pullFailed);
@@ -276,7 +276,7 @@ function prepareSyncOperation(app: App, signal: AbortSignal): Effect.Effect<bool
 
     return true;
   }).pipe(
-    Effect.catchAll(e =>
+    Effect.catch(e =>
       Effect.sync(() => {
         switch (e._tag) {
           case 'SyncCancelledError':

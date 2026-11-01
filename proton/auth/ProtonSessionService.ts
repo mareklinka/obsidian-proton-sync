@@ -111,7 +111,7 @@ class ProtonSessionService {
   > {
     let authResponse: ProtonAuthResponse | null = null;
 
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       this.#authStatusSubject.next('connecting');
 
       const authInfo = yield* this.#fetchAuthInfo(email);
@@ -158,8 +158,8 @@ class ProtonSessionService {
 
       this.#authStatusSubject.next('connected');
     }).pipe(
-      Effect.catchAll(e =>
-        Effect.gen(this, function* () {
+      Effect.catch(e =>
+        Effect.gen({ self: this }, function* () {
           if (authResponse) {
             // destroy the session if it was successfully created
             yield* this.#destroySession({
@@ -201,7 +201,7 @@ class ProtonSessionService {
     ProtonAuthResponse,
     ProtonApiCommunicationError | CaptchaRequiredError | CaptchaDataNotProvidedError
   > {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       let appVersionHeader = this.appVersionHeader;
       let authResponse: Option.Option<ProtonAuthResponse> = Option.none();
       let captchaData: Option.Option<CaptchaVerification> = Option.none();
@@ -245,7 +245,7 @@ class ProtonSessionService {
   }
 
   public signOut(): Effect.Effect<void> {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       const currentSession = this.getCurrentSession();
 
       yield* this.#clearLocalSessionState();
@@ -266,7 +266,7 @@ class ProtonSessionService {
   }
 
   #clearLocalSessionState(): Effect.Effect<void> {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       yield* this.#encryptedSecretStore.clearSessionData();
       this.#authStatusSubject.next('disconnected');
 
@@ -298,7 +298,7 @@ class ProtonSessionService {
     | SecretEncryptionFailedError
     | SessionInvalidatedError
   > {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       this.#authStatusSubject.next('connecting');
 
       if (!this.#encryptedSecretStore.hasPersistedSessionData()) {
@@ -324,7 +324,7 @@ class ProtonSessionService {
       if (session.expiresAt.getTime() - Date.now() < 10 * 60 * 1000) {
         session = yield* this.#refreshSession(session).pipe(
           Effect.catchTag('SessionInvalidatedError', error =>
-            Effect.gen(this, function* () {
+            Effect.gen({ self: this }, function* () {
               // Proton refused the refresh token - the session is gone server-side, so drop it here too.
               yield* this.forceSignOut();
               return yield* error;
@@ -348,7 +348,7 @@ class ProtonSessionService {
   #refreshSession(
     session: ProtonSession
   ): Effect.Effect<ProtonSession, ProtonApiCommunicationError | SessionInvalidatedError> {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       const state = encodeBase64(this.#randomToken(32));
       const body = {
         UID: session.uid,
@@ -404,7 +404,7 @@ class ProtonSessionService {
   }
 
   #fetchAuthInfo(username: string): Effect.Effect<ProtonAuthInfo, ProtonApiCommunicationError> {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       const response = yield* this.#request<{ AuthInfo?: ProtonAuthInfo } | ProtonAuthInfo>('/auth/v4/info', {
         Username: username
       });
@@ -498,7 +498,7 @@ class ProtonSessionService {
   #resolveTwoFactorCode(
     requestTwoFactorCode: ProtonSignInDelegates['requestTwoFactorCode']
   ): Effect.Effect<string, TwoFactorCodeRequiredError> {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       const code = yield* requestTwoFactorCode();
 
       if (Option.isNone(code) || !code.value.trim()) {
@@ -512,7 +512,7 @@ class ProtonSessionService {
   #resolveMailboxPassword(
     requestMailboxPassword: ProtonSignInDelegates['requestMailboxPassword']
   ): Effect.Effect<string, EncryptionPasswordRequiredError> {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       const mailboxPassword = yield* requestMailboxPassword();
       if (Option.isNone(mailboxPassword) || !mailboxPassword.value.trim()) {
         return yield* new EncryptionPasswordRequiredError();
@@ -575,7 +575,7 @@ class ProtonSessionService {
     body: unknown,
     headers?: Record<string, string>
   ): Effect.Effect<T, ProtonApiCommunicationError> {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       const response = yield* this.#requestRaw(path, body, this.appVersionHeader, headers);
 
       if (response.status >= 400) {

@@ -76,10 +76,10 @@ describe('EncryptedSecretStore', () => {
 
     store.lockSession();
 
-    const loadWithOldPassword = await Effect.runPromise(Effect.either(store.loadSessionData(OLD_MASTER_PASSWORD)));
-    expect(loadWithOldPassword._tag).toBe('Left');
-    if (loadWithOldPassword._tag === 'Left') {
-      expect(loadWithOldPassword.left).toMatchObject({ _tag: 'SecretDecryptionFailedError' });
+    const loadWithOldPassword = await Effect.runPromise(Effect.result(store.loadSessionData(OLD_MASTER_PASSWORD)));
+    expect(loadWithOldPassword._tag).toBe('Failure');
+    if (loadWithOldPassword._tag === 'Failure') {
+      expect(loadWithOldPassword.failure).toMatchObject({ _tag: 'SecretDecryptionFailedError' });
     }
   });
 
@@ -102,11 +102,11 @@ describe('EncryptedSecretStore', () => {
     store.lockSession();
 
     const rotateResult = await Effect.runPromise(
-      Effect.either(store.changeMasterPassword('wrong-current-password', NEW_MASTER_PASSWORD))
+      Effect.result(store.changeMasterPassword('wrong-current-password', NEW_MASTER_PASSWORD))
     );
-    expect(rotateResult._tag).toBe('Left');
-    if (rotateResult._tag === 'Left') {
-      expect(rotateResult.left).toMatchObject({ _tag: 'SecretDecryptionFailedError' });
+    expect(rotateResult._tag).toBe('Failure');
+    if (rotateResult._tag === 'Failure') {
+      expect(rotateResult.failure).toMatchObject({ _tag: 'SecretDecryptionFailedError' });
     }
 
     store.lockSession();

@@ -151,7 +151,7 @@ export default class ProtonDriveSyncPlugin extends Plugin {
     this.#logger.info('Disconnecting from Proton Drive');
 
     // Local session state (and, via sessionCleared$, the entities cache) is torn down by the service.
-    await Effect.runPromise(Effect.either(getProtonSessionService().signOut()));
+    await Effect.runPromise(Effect.result(getProtonSessionService().signOut()));
 
     new Notice(t.main.notices.disconnected);
   }

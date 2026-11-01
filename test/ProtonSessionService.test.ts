@@ -106,12 +106,12 @@ describe('ProtonSessionService', () => {
     const service = mod.initProtonSessionService('test-app-version');
 
     const result = await Effect.runPromise(
-      Effect.either(service.activatePersistedSession(() => Effect.succeed(Option.some(MASTER_PASSWORD))))
+      Effect.result(service.activatePersistedSession(() => Effect.succeed(Option.some(MASTER_PASSWORD))))
     );
 
-    expect(result._tag).toBe('Left');
-    if (result._tag === 'Left') {
-      expect(result.left).toMatchObject({ _tag: 'PersistedSessionNotFoundError' });
+    expect(result._tag).toBe('Failure');
+    if (result._tag === 'Failure') {
+      expect(result.failure).toMatchObject({ _tag: 'PersistedSessionNotFoundError' });
     }
 
     expect(Option.isNone(service.getCurrentSession())).toBe(true);
@@ -172,12 +172,12 @@ describe('ProtonSessionService', () => {
     secretData.set(SALTED_PASSPHRASES_SECRET_KEY, JSON.stringify({ keyA: 'salted-passphrase-a' }));
 
     const result = await Effect.runPromise(
-      Effect.either(service.activatePersistedSession(() => Effect.succeed(Option.some(MASTER_PASSWORD))))
+      Effect.result(service.activatePersistedSession(() => Effect.succeed(Option.some(MASTER_PASSWORD))))
     );
 
-    expect(result._tag).toBe('Left');
-    if (result._tag === 'Left') {
-      expect(result.left).toMatchObject({ _tag: 'PersistedSecretsInvalidFormatError' });
+    expect(result._tag).toBe('Failure');
+    if (result._tag === 'Failure') {
+      expect(result.failure).toMatchObject({ _tag: 'PersistedSecretsInvalidFormatError' });
     }
 
     expect(secretData.get(SESSION_STORAGE_KEY)).toBe('');
@@ -195,12 +195,12 @@ describe('ProtonSessionService', () => {
     const service = mod.initProtonSessionService('test-app-version');
 
     const result = await Effect.runPromise(
-      Effect.either(service.activatePersistedSession(() => Effect.succeed(Option.none())))
+      Effect.result(service.activatePersistedSession(() => Effect.succeed(Option.none())))
     );
 
-    expect(result._tag).toBe('Left');
-    if (result._tag === 'Left') {
-      expect(result.left).toMatchObject({ _tag: 'MasterPasswordRequiredError' });
+    expect(result._tag).toBe('Failure');
+    if (result._tag === 'Failure') {
+      expect(result.failure).toMatchObject({ _tag: 'MasterPasswordRequiredError' });
     }
   });
 
@@ -222,12 +222,12 @@ describe('ProtonSessionService', () => {
     const service = mod.initProtonSessionService('test-app-version');
 
     const result = await Effect.runPromise(
-      Effect.either(service.activatePersistedSession(() => Effect.succeed(Option.some(MASTER_PASSWORD))))
+      Effect.result(service.activatePersistedSession(() => Effect.succeed(Option.some(MASTER_PASSWORD))))
     );
 
-    expect(result._tag).toBe('Left');
-    if (result._tag === 'Left') {
-      expect(result.left).toMatchObject({ _tag: 'SessionInvalidatedError' });
+    expect(result._tag).toBe('Failure');
+    if (result._tag === 'Failure') {
+      expect(result.failure).toMatchObject({ _tag: 'SessionInvalidatedError' });
     }
 
     // The dead session must not survive locally.
@@ -252,12 +252,12 @@ describe('ProtonSessionService', () => {
     const service = mod.initProtonSessionService('test-app-version');
 
     const result = await Effect.runPromise(
-      Effect.either(service.activatePersistedSession(() => Effect.succeed(Option.some(MASTER_PASSWORD))))
+      Effect.result(service.activatePersistedSession(() => Effect.succeed(Option.some(MASTER_PASSWORD))))
     );
 
-    expect(result._tag).toBe('Left');
-    if (result._tag === 'Left') {
-      expect(result.left).toMatchObject({ _tag: 'ProtonApiCommunicationError' });
+    expect(result._tag).toBe('Failure');
+    if (result._tag === 'Failure') {
+      expect(result.failure).toMatchObject({ _tag: 'ProtonApiCommunicationError' });
     }
 
     expect(secretData.get(SESSION_STORAGE_KEY)).not.toBe('');

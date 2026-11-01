@@ -69,6 +69,6 @@ export function getRemoteRoot(
 ): Effect.Effect<Option.Option<ProtonFolder>> {
   return Effect.gen(function* () {
     const driveApi = getProtonDriveApi();
-    return yield* driveApi.getFolder(vaultRootId, signal).pipe(Effect.catchAll(() => Effect.succeed(Option.none())));
+    return yield* driveApi.getFolder(vaultRootId, signal).pipe(Effect.catch(() => Effect.succeed(Option.none())));
   });
 }

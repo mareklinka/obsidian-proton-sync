@@ -321,11 +321,11 @@ describe('SyncService', () => {
       return undefined;
     });
 
-    const result = await Effect.runPromise(Effect.either(sync.push(false, createSignal())));
+    const result = await Effect.runPromise(Effect.result(sync.push(false, createSignal())));
 
-    expect(result._tag).toBe('Left');
-    if (result._tag === 'Left') {
-      expect(result.left).toMatchObject({ _tag: 'VaultRootIdNotAvailableError' });
+    expect(result._tag).toBe('Failure');
+    if (result._tag === 'Failure') {
+      expect(result.failure).toMatchObject({ _tag: 'VaultRootIdNotAvailableError' });
     }
 
     expect(sync.getState()).toEqual({ state: 'idle' });
@@ -639,11 +639,11 @@ describe('SyncService', () => {
 
     getChildrenMock.mockImplementation(() => Effect.fail(new ProtonRequestCancelledError({ reason: 'stop' })));
 
-    const result = await Effect.runPromise(Effect.either(sync.push(false, createSignal())));
+    const result = await Effect.runPromise(Effect.result(sync.push(false, createSignal())));
 
-    expect(result._tag).toBe('Left');
-    if (result._tag === 'Left') {
-      expect(result.left).toMatchObject({ _tag: 'SyncCancelledError', reason: 'stop' });
+    expect(result._tag).toBe('Failure');
+    if (result._tag === 'Failure') {
+      expect(result.failure).toMatchObject({ _tag: 'SyncCancelledError', reason: 'stop' });
     }
 
     expect(sync.getState()).toEqual({ state: 'idle' });
@@ -677,11 +677,11 @@ describe('SyncService', () => {
       return Effect.fail(new ProtonRequestCancelledError({ reason: 'stop' }));
     });
 
-    const result = await Effect.runPromise(Effect.either(sync.push(false, createSignal())));
+    const result = await Effect.runPromise(Effect.result(sync.push(false, createSignal())));
 
-    expect(result._tag).toBe('Left');
-    if (result._tag === 'Left') {
-      expect(result.left).toMatchObject({ _tag: 'SyncCancelledError', reason: 'stop' });
+    expect(result._tag).toBe('Failure');
+    if (result._tag === 'Failure') {
+      expect(result.failure).toMatchObject({ _tag: 'SyncCancelledError', reason: 'stop' });
     }
 
     expect(settingsSetRemoteFileStateSnapshotMock).toHaveBeenCalledWith({
@@ -703,14 +703,14 @@ describe('SyncService', () => {
     getFileTreeMock.mockImplementation(() => Effect.promise(() => pendingTree as Promise<unknown>));
 
     const controller = new AbortController();
-    const firstPushPromise = Effect.runPromise(Effect.either(sync.push(false, controller.signal)));
+    const firstPushPromise = Effect.runPromise(Effect.result(sync.push(false, controller.signal)));
 
     await Promise.resolve();
 
-    const secondPushResult = await Effect.runPromise(Effect.either(sync.push(false, createSignal())));
-    expect(secondPushResult._tag).toBe('Left');
-    if (secondPushResult._tag === 'Left') {
-      expect(secondPushResult.left).toMatchObject({ _tag: 'SyncAlreadyInProgressError' });
+    const secondPushResult = await Effect.runPromise(Effect.result(sync.push(false, createSignal())));
+    expect(secondPushResult._tag).toBe('Failure');
+    if (secondPushResult._tag === 'Failure') {
+      expect(secondPushResult.failure).toMatchObject({ _tag: 'SyncAlreadyInProgressError' });
     }
 
     controller.abort('manual-stop');
@@ -718,11 +718,24 @@ describe('SyncService', () => {
     resolveTree(localTree);
 
     const firstPushResult = await firstPushPromise;
-    expect(firstPushResult._tag).toBe('Left');
-    if (firstPushResult._tag === 'Left') {
-      expect(firstPushResult.left).toMatchObject({ _tag: 'SyncCancelledError', reason: 'manual-stop' });
+    expect(firstPushResult._tag).toBe('Failure');
+    if (firstPushResult._tag === 'Failure') {
+      expect(firstPushResult.failure).toMatchObject({ _tag: 'SyncCancelledError', reason: 'manual-stop' });
     }
 
+    expect(sync.getState()).toEqual({ state: 'idle' });
+  });
+
+  it('returns to idle when push or pull dies with a defect', async () => {
+    const mod = await import('../services/SyncService');
+    const sync = mod.initSyncService(vault as never);
+
+    getFileTreeMock.mockImplementation(() => Effect.die(new Error('boom')));
+
+    await expect(Effect.runPromise(sync.push(false, createSignal()))).rejects.toThrow('boom');
+    expect(sync.getState()).toEqual({ state: 'idle' });
+
+    await expect(Effect.runPromise(sync.pull(false, createSignal()))).rejects.toThrow('boom');
     expect(sync.getState()).toEqual({ state: 'idle' });
   });
 
@@ -832,11 +845,11 @@ describe('SyncService', () => {
     const controller = new AbortController();
     controller.abort('external-abort');
 
-    const result = await Effect.runPromise(Effect.either(sync.push(false, controller.signal)));
+    const result = await Effect.runPromise(Effect.result(sync.push(false, controller.signal)));
 
-    expect(result._tag).toBe('Left');
-    if (result._tag === 'Left') {
-      expect(result.left).toMatchObject({ _tag: 'SyncCancelledError', reason: 'external-abort' });
+    expect(result._tag).toBe('Failure');
+    if (result._tag === 'Failure') {
+      expect(result.failure).toMatchObject({ _tag: 'SyncCancelledError', reason: 'external-abort' });
     }
   });
 

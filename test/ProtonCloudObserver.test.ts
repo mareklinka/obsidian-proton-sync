@@ -110,12 +110,12 @@ describe('ProtonCloudObserver', () => {
     const observer = mod.initProtonCloudObserver();
 
     const result = await Effect.runPromise(
-      Effect.either(observer.subscribeToTreeChanges(new TreeEventScopeId('scope-fail')))
+      Effect.result(observer.subscribeToTreeChanges(new TreeEventScopeId('scope-fail')))
     );
 
-    expect(result._tag).toBe('Left');
-    if (result._tag === 'Left') {
-      expect(result.left).toMatchObject({ _tag: 'TreeEventSubscriptionFailed' });
+    expect(result._tag).toBe('Failure');
+    if (result._tag === 'Failure') {
+      expect(result.failure).toMatchObject({ _tag: 'TreeEventSubscriptionFailed' });
     }
   });
 

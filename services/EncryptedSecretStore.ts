@@ -90,7 +90,7 @@ class EncryptedSecretStore {
     data: EncryptedPersistedSessionData,
     masterPassword: string
   ): Effect.Effect<void, SecretEncryptionFailedError> {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       this.#logger.debug('Persisting session data to secret store');
 
       const persistedSession: PersistedProtonSession = {
@@ -126,7 +126,7 @@ class EncryptedSecretStore {
     void,
     PersistedSecretsInvalidFormatError | SecretDecryptionFailedError | SecretEncryptionFailedError
   > {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       this.#logger.info('Changing master password for persisted session data');
 
       const data = yield* this.#readPersistedSessionData(currentMasterPassword);
@@ -138,7 +138,7 @@ class EncryptedSecretStore {
   public loadSessionData(
     masterPassword: string
   ): Effect.Effect<EncryptedPersistedSessionData, PersistedSecretsInvalidFormatError | SecretDecryptionFailedError> {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       this.#logger.debug('Loading session data from secret store');
       if (Option.isSome(this.#unlockedSessionData)) {
         return this.#unlockedSessionData.value;
@@ -156,7 +156,7 @@ class EncryptedSecretStore {
   #readPersistedSessionData(
     masterPassword: string
   ): Effect.Effect<EncryptedPersistedSessionData, PersistedSecretsInvalidFormatError | SecretDecryptionFailedError> {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       const storedSession = this.baseStore.get(SESSION_STORAGE_KEY);
       const storedSaltedPassphrases = this.baseStore.get(SALTED_PASSPHRASES_SECRET_KEY);
 
@@ -276,7 +276,7 @@ class EncryptedSecretStore {
     envelopeJson: string,
     masterPassword: string
   ): Effect.Effect<string, SecretDecryptionFailedError | PersistedSecretsInvalidFormatError> {
-    return Effect.gen(this, function* () {
+    return Effect.gen({ self: this }, function* () {
       const envelope = yield* parseEnvelope(envelopeJson);
 
       if (envelope.aadLabel !== expectedLabel) {
