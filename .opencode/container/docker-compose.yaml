@@ -31,7 +31,7 @@ services:
       [
         '/bin/sh',
         '-c',
-        'update-ca-certificates 2>/dev/null; exec opencode web --port 10000 --hostname 0.0.0.0 --print-logs'
+        'update-ca-certificates 2>/dev/null; exec opencode serve --port 10000 --hostname 0.0.0.0 --print-logs'
       ]
     # some sensitive environment variables are passed via an .env file, which is not checked into source control
     # these include

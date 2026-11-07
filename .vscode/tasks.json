@@ -29,6 +29,43 @@
         "cwd": ".opencode/container"
       },
       "problemMatcher": []
+    },
+    {
+      "label": "Update LLM dev container image",
+      "type": "shell",
+      "command": "podman",
+      "args": ["compose", "build", "--no-cache"],
+      "options": {
+        "cwd": ".opencode/container"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Claude CLI",
+      "type": "shell",
+      "command": "podman",
+      "args": [
+        "exec",
+        "-it",
+        "-e",
+        "COLORTERM=truecolor",
+        "-w",
+        "/source",
+        "proton-drive-sync-opencode-dev-1",
+        "claude",
+        "--permission-mode",
+        "auto"
+      ],
+      "presentation": {
+        "echo": false,
+        "reveal": "always",
+        "focus": true,
+        "panel": "dedicated",
+        "showReuseMessage": false,
+        "clear": true,
+        "close": true
+      },
+      "problemMatcher": []
     }
   ]
 }

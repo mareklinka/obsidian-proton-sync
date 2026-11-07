@@ -10,6 +10,7 @@ RUN apk add --no-cache \
     npm \
     git \
     ripgrep \
+    curl \
     bash && \
     rm -f /sbin/apk /sbin/apk.static && \
     rm -rf /etc/apk /var/cache/apk /var/lib/apk
@@ -18,11 +19,12 @@ RUN echo $SHELL
 
 WORKDIR /source
 
-# Install OpenCode and Claude CLI.
-RUN npm i -g opencode-ai
-RUN npm i -g @anthropic-ai/claude-code
+ENV PATH="/root/.opencode/bin:/root/.local/bin:${PATH}"
 
-ENV PATH="/root/.opencode/bin::${PATH}"
+# Install OpenCode and Claude CLI.
+RUN curl -fsSL https://opencode.ai/v2/install | bash
+RUN curl -fsSL https://claude.ai/install.sh | bash
+
 ENV SHELL="/bin/bash"
 
 ENTRYPOINT [ "/bin/bash" ]
