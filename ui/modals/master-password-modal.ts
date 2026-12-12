@@ -7,6 +7,16 @@ import { getI18n } from '../../i18n';
 
 export type MasterPasswordModalMode = 'setup' | 'unlock' | 'session-refresh';
 
+export interface ProtonDriveMasterPasswordModalOptions {
+  /**
+   * When set, the dialog prominently shows which Proton account the sign-in flow
+   * authenticated and asks the user to confirm it before the session is persisted.
+   * Guards against silently binding someone else's account when a sign-in link is
+   * completed by the wrong person first.
+   */
+  accountName?: string;
+}
+
 export class ProtonDriveMasterPasswordModal extends Modal {
   readonly #submittedSubject = new Subject<string>();
   public readonly submitted$ = this.#submittedSubject.asObservable();
@@ -20,7 +30,8 @@ export class ProtonDriveMasterPasswordModal extends Modal {
 
   public constructor(
     app: App,
-    private readonly mode: MasterPasswordModalMode
+    private readonly mode: MasterPasswordModalMode,
+    private readonly options: ProtonDriveMasterPasswordModalOptions = {}
   ) {
     super(app);
   }
@@ -56,6 +67,18 @@ export class ProtonDriveMasterPasswordModal extends Modal {
     contentEl.createEl('h2', {
       text: title
     });
+
+    const accountName = this.options.accountName?.trim();
+    if (accountName) {
+      // Prominent identity confirmation: the browser sign-in flow authenticates
+      // whichever account completed the sign-in link first, so the user must be
+      // able to verify it is their account before the session is persisted.
+      const identity = contentEl.createEl('div', { cls: 'proton-sync-disclosure proton-sync-master-identity' });
+      identity.createEl('p', { cls: 'proton-sync-disclosure__title', text: t.modals.masterPassword.identityTitle });
+      identity.createEl('p', { text: `${t.modals.masterPassword.identityAccount}: ${accountName}` });
+      identity.createEl('p', { text: t.modals.masterPassword.identityWarning });
+    }
+
     const disclosure = contentEl.createEl('div', { cls: 'proton-sync-disclosure' });
     disclosure.createEl('p', {
       text: description

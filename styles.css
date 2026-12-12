@@ -37,6 +37,33 @@
   font-weight: 600;
 }
 
+.proton-sync-master-identity p {
+  font-size: var(--font-ui-medium);
+}
+
+.proton-sync-master-identity p:first-child {
+  font-weight: 700;
+}
+
+.proton-sync-signin-url-row {
+  margin: 10px 0;
+}
+
+.proton-sync-signin-url {
+  width: 100%;
+  min-height: 3.5rem;
+  resize: vertical;
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+  word-break: break-all;
+}
+
+.proton-sync-signin-status {
+  margin: 0 0 8px;
+  color: var(--text-success);
+  min-height: 1.2em;
+}
+
 .proton-sync-status-list {
   margin: 0;
   padding-left: 18px;
