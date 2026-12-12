@@ -10,7 +10,7 @@ const context = await esbuild.context({
   format: 'cjs',
   sourcemap: isProduction ? false : 'inline',
   minify: isProduction,
-  inject: ['polyfills/buffer.js'],
+  inject: ['polyfills/uint8-array-base64.js', 'polyfills/buffer.js'],
   external: ['obsidian'],
   logLevel: 'info',
   treeShaking: true

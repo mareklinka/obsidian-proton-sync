@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { type OpenPGPCrypto, type OpenPGPCryptoProxy, OpenPGPCryptoWithCryptoProxy } from '@protontech/drive-sdk';
+import { OpenPGPCryptoWithCryptoProxy } from '@protontech/drive-sdk';
 import {
   type PrivateKey,
   type PublicKey,
@@ -8,21 +8,44 @@ import {
 } from '@protontech/drive-sdk/dist/crypto';
 import * as openpgp from 'openpgp';
 
-export function createOpenPgpCrypto(): OpenPGPCrypto {
-  return new OpenPGPCryptoWithCryptoProxy(new OpenPgpCryptoProxy());
+/**
+ * Creates the OpenPGP crypto module expected by the Proton Drive SDK.
+ *
+ * The SDK ships `OpenPGPCryptoWithCryptoProxy`, a high-level implementation of
+ * the `OpenPGPCrypto` interface that delegates the actual PGP operations to a
+ * lower-level crypto proxy. This module provides that proxy on top of the
+ * `openpgp` package.
+ */
+export function createOpenPgpCrypto(): OpenPGPCryptoWithCryptoProxy {
+  // The SDK's `OpenPGPCryptoWithCryptoProxy` expects the full `CryptoApiInterface`
+  // (the worker-side crypto API), but only ever invokes the subset of methods
+  // implemented by `OpenPgpCryptoProxy` below.
+  return new OpenPGPCryptoWithCryptoProxy(
+    new OpenPgpCryptoProxy() as unknown as ConstructorParameters<typeof OpenPGPCryptoWithCryptoProxy>[0]
+  );
 }
 
-class OpenPgpCryptoProxy implements OpenPGPCryptoProxy {
+/**
+ * Minimal crypto proxy implementing the subset of the crypto API surface that
+ * `OpenPGPCryptoWithCryptoProxy` relies on, backed by the `openpgp` package.
+ *
+ * Keys are passed around as openpgp key objects cast to the SDK key reference
+ * types; no persistent key store is needed because every operation receives
+ * the full key material in its options.
+ */
+class OpenPgpCryptoProxy {
   public async generateKey(options: {
     // eslint-disable-next-line @typescript-eslint/naming-convention
     userIDs: Array<{ name: string }>;
     type: 'ecc';
     curve: 'ed25519Legacy';
+    config?: { aeadProtect?: boolean };
   }): Promise<PrivateKey> {
     const result = await openpgp.generateKey({
       type: options.type,
       curve: options.curve,
       format: 'object',
+      config: { aeadProtect: options.config?.aeadProtect ?? false },
       // eslint-disable-next-line @typescript-eslint/naming-convention
       userIDs: options.userIDs
     });
@@ -50,7 +73,11 @@ class OpenPgpCryptoProxy implements OpenPGPCryptoProxy {
     return decrypted as unknown as PrivateKey;
   }
 
-  public async generateSessionKey(options: { recipientKeys: Array<PublicKey> }): Promise<SessionKey> {
+  public async generateSessionKey(options: {
+    recipientKeys: Array<PublicKey>;
+    // eslint-disable-next-line @typescript-eslint/naming-convention
+    config?: { ignoreSEIPDv2FeatureFlag?: boolean };
+  }): Promise<SessionKey> {
     const sessionKey = await openpgp.generateSessionKey({
       encryptionKeys: toOpenPgpPublicKeysRequired(options.recipientKeys)
     });
@@ -110,6 +137,8 @@ class OpenPgpCryptoProxy implements OpenPGPCryptoProxy {
     signingKeys?: PrivateKey;
     detached?: Detached;
     compress?: boolean;
+    // eslint-disable-next-line @typescript-eslint/naming-convention
+    config?: { ignoreSEIPDv2FeatureFlag?: boolean };
   }): Promise<
     Detached extends true
       ? {

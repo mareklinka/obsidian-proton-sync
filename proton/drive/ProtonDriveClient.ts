@@ -73,4 +73,10 @@ class PlaceholderSrpModule implements SrpModule {
   public async computeKeyPassword(_password: string, _salt: string): Promise<string> {
     throw new Error('Key password computation not implemented.');
   }
+
+  public generateKeySalt(): string {
+    const salt = new Uint8Array(16);
+    crypto.getRandomValues(salt);
+    return Buffer.from(salt).toString('base64');
+  }
 }
