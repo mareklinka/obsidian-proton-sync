@@ -31,12 +31,12 @@
     ]
   },
   "dependencies": {
-    "@noble/hashes": "^2.4.0",
-    "@protontech/drive-sdk": "^0.23.0",
+    "@noble/hashes": "^2.5.0",
+    "@protontech/drive-sdk": "^0.25.0",
     "bcryptjs": "^3.0.3",
     "buffer": "^6.0.3",
-    "effect": "^4.1.1",
-    "openpgp": "^6.3.2",
+    "effect": "^4.2.1",
+    "openpgp": "^6.3.3",
     "picomatch": "^4.0.7",
     "rxjs": "^7.8.2"
   },
@@ -44,21 +44,21 @@
     "@effect/language-service": "^0.87.5",
     "@eslint/js": "^10.0.1",
     "@openpgp/web-stream-tools": "^0.3.1",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "@types/picomatch": "^4.0.3",
-    "@vitest/coverage-v8": "^5.0.5",
+    "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
-    "eslint": "^10.14.0",
-    "eslint-config-prettier": "^10.1.8",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-no-only-tests": "^3.4.0",
     "eslint-plugin-simple-import-sort": "^14.0.0",
-    "globals": "^17.14.0",
+    "globals": "^17.15.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.0",
-    "obsidian": "^1.14.4",
-    "prettier": "^3.9.10",
+    "lint-staged": "^17.7.0",
+    "obsidian": "^1.16.0",
+    "prettier": "^3.10.2",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.72.1",
-    "vitest": "^5.0.5"
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
   }
 }
