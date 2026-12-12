@@ -111,7 +111,9 @@ class OpenPgpCryptoProxy {
           decryptionKeys: toOpenPgpPrivateKeys(options.decryptionKeys)
         })
       : await openpgp.decryptSessionKeys({
-          message: await openpgp.readMessage({ binaryMessage: options.binaryMessage ?? new Uint8Array() }),
+          message: await openpgp.readMessage({
+            binaryMessage: (options.binaryMessage ?? new Uint8Array()) as Uint8Array<ArrayBuffer>
+          }),
           decryptionKeys: toOpenPgpPrivateKeys(options.decryptionKeys)
         });
 

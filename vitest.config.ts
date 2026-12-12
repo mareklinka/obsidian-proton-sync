@@ -5,7 +5,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   resolve: {
     alias: {
-      obsidian: resolve(__dirname, 'test/mocks/obsidian.ts')
+      obsidian: resolve(import.meta.dirname, 'test/mocks/obsidian.ts')
     }
   },
   test: {

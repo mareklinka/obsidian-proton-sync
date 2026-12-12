@@ -36,7 +36,7 @@
     "bcryptjs": "^3.0.3",
     "buffer": "^6.0.3",
     "effect": "^4.2.1",
-    "openpgp": "^6.3.3",
+    "openpgp": "npm:@protontech/openpgp@~6.3.1",
     "picomatch": "^4.0.7",
     "rxjs": "^7.8.2"
   },
@@ -44,6 +44,7 @@
     "@effect/language-service": "^0.87.5",
     "@eslint/js": "^10.0.1",
     "@openpgp/web-stream-tools": "^0.3.1",
+    "@protontech/global-types": "^1.1.0",
     "@types/node": "^26.6.12",
     "@types/picomatch": "^4.0.3",
     "@vitest/coverage-v8": "^5.1.2",

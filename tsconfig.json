@@ -33,6 +33,7 @@
     "proton/**/*.ts",
     "services/**/*.ts",
     "types/**/*.d.ts",
-    "ui/**/*.ts"
+    "ui/**/*.ts",
+    "node_modules/@protontech/global-types/lib/v5/uint8array-base64-hex-polyfill.d.ts"
   ]
 }
