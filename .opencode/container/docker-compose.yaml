@@ -1,6 +1,7 @@
 name: proton-drive-sync-opencode
 services:
   dev:
+    container_name: protondrivesync-dev
     build:
       context: .
       dockerfile: ./dev/Dockerfile
@@ -47,6 +48,8 @@ services:
       - OPENCODE_CONFIG_DIR=/home/root/.config/opencode/local
       - OPENCODE_DISABLE_MODELS_FETCH=1
       - CLAUDE_CONFIG_DIR=/claude
+      - MISTRAL_API_KEY=${MISTRAL_API_KEY}
+      - OPENCODE_LLM_KEY=${OPENCODE_LLM_KEY}
     networks:
       internal:
         ipv4_address: 172.4.1.1
@@ -63,6 +66,8 @@ services:
       - ./squid/squid.conf:/etc/squid/squid.conf:ro
       - ./squid/squid-cert/squid-cert.pem:/etc/squid/ssl_cert/squid-cert.pem:ro
       - ./squid/squid-cert/squid-key.pem:/etc/squid/ssl_cert/squid-key.pem:ro
+      - ./squid/allowlist:/etc/squid/allowlist:ro
+      - ./squid/allowlist_local:/etc/squid/allowlist_local:ro
       - squid-ssl-db:/squid-data
     networks:
       internal:

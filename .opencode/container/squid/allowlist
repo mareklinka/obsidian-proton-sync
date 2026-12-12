@@ -1,0 +1,6 @@
+opencode.ai:443:GET
+registry.npmjs.org:443:GET
+api.github.com:443:GET
+.obsidian.md:443:GET
+api.anthropic.com:443:GET,POST
+platform.claude.com:443:GET,POST

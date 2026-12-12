@@ -66,6 +66,33 @@
         "close": true
       },
       "problemMatcher": []
+    },
+    {
+      "label": "OpenCode CLI",
+      "type": "shell",
+      "command": "podman",
+      "args": [
+        "exec",
+        "-it",
+        "-e",
+        "COLORTERM=truecolor",
+        "-w",
+        "/source",
+        "protondrivesync-dev",
+        "opencode",
+        "--server",
+        "http://127.0.0.1:10000"
+      ],
+      "presentation": {
+        "echo": false,
+        "reveal": "always",
+        "focus": true,
+        "panel": "dedicated",
+        "showReuseMessage": false,
+        "clear": true,
+        "close": true
+      },
+      "problemMatcher": []
     }
   ]
 }
