@@ -17,6 +17,8 @@ import {
 import { ProtonDriveLoginModal } from './modals/login-modal';
 import { toLoginIcon, toLoginLabel } from './ui-helpers';
 
+const CONTRIBUTORS_URL = 'https://github.com/mareklinka/obsidian-proton-sync/blob/main/CONTRIBUTORS.md';
+
 export class ProtonDriveSyncSettingTab extends PluginSettingTab {
   readonly #disconnectSubject = new Subject<void>();
   public readonly disconnect$ = this.#disconnectSubject.asObservable();
@@ -208,6 +210,15 @@ export class ProtonDriveSyncSettingTab extends PluginSettingTab {
               });
             });
         });
+
+      const contributors = containerEl.createEl('div');
+      contributors.createEl('h3', { text: t.settings.contributors.title });
+      contributors.createEl('p', { text: t.settings.contributors.thankYou });
+      contributors.createEl('a', {
+        text: t.settings.contributors.linkLabel,
+        cls: 'external-link',
+        attr: { href: CONTRIBUTORS_URL, target: '_blank', rel: 'noopener noreferrer' }
+      });
     });
   }
 

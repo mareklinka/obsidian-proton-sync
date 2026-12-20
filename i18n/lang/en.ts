@@ -152,6 +152,11 @@ export const en = {
       lastRefresh: 'Last refresh',
       expires: 'Expires',
       error: 'Error'
+    },
+    contributors: {
+      title: 'Contributors',
+      thankYou: 'Thank you to everyone who has contributed to this project.',
+      linkLabel: 'View project contributors'
     }
   },
   modals: {
