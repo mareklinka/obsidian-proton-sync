@@ -59,8 +59,6 @@ export class ProtonDriveSyncSettingTab extends PluginSettingTab {
 
       containerEl.empty();
 
-      containerEl.createEl('h2', { text: t.settings.title });
-
       const disclosure = containerEl.createEl('div', { cls: 'proton-sync-disclosure' });
       disclosure.createEl('p', {
         cls: 'proton-sync-disclosure__title',
@@ -92,6 +90,7 @@ export class ProtonDriveSyncSettingTab extends PluginSettingTab {
         connectionSetting.addButton(button =>
           button
             .setButtonText(t.settings.connectionStatus.browserButton)
+            .setCta()
             .setDisabled(authStatus === 'connecting')
             .onClick(() => this.#browserLoginSubject.next())
         );
@@ -102,7 +101,6 @@ export class ProtonDriveSyncSettingTab extends PluginSettingTab {
                 ? t.settings.connectionStatus.connectingButton
                 : t.settings.connectionStatus.connectButton
             )
-            .setCta()
             .setDisabled(authStatus === 'connecting')
             .onClick(() => {
               const modal = new ProtonDriveLoginModal(this.app);

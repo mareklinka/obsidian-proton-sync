@@ -13,7 +13,7 @@ export const en = {
   main: {
     notices: {
       login: {
-        credentialsRequired: 'Email and password are required to connect.',
+        credentialsRequired: 'Email and password are required to sign in.',
         captchaDataNotProvided: 'Captcha data was not provided. Login aborted.',
         captchaRequired: 'Captcha is required to login. Login aborted.',
         twoFactorRequired: 'Two-factor code is required to login. Login aborted.',
@@ -37,7 +37,7 @@ export const en = {
       invalidSharedPath: 'The specified shared folder path is invalid.',
       treeSubscriptionFailed:
         'Failed to subscribe to remote file tree updates. Remote changes may not be detected until you restart Obsidian.',
-      disconnected: 'Disconnected from Proton Drive.',
+      disconnected: 'Signed out of Proton Drive.',
       changeMasterPassword: {
         noPersistedSession: 'No saved encrypted session data found.',
         currentPasswordInvalid: 'Current master password is invalid.',
@@ -89,24 +89,23 @@ export const en = {
   },
   auth: {
     labels: {
-      connected: 'Connected',
-      connecting: 'Connecting',
+      connected: 'Signed in',
+      connecting: 'Signing in',
       error: 'Error',
-      disconnected: 'Disconnected'
+      disconnected: 'Signed out'
     }
   },
   settings: {
-    title: 'Proton Drive Sync',
     disclaimerTitle: '⚠️ Disclaimer',
     disclaimerBody: 'This plugin is an unofficial, third-party integration with Proton Drive.',
     disclosureCredentials:
-      'You will be asked to enter your credentials into this plugin. Passwords or other sensitive information are never stored or logged.',
+      'Password sign-in will require you to enter your Proton credentials. These are never stored or logged.',
     connectionStatus: {
       browserButton: 'Browser sign-in',
-      name: 'Connection status',
-      connectButton: 'Connect',
-      connectingButton: 'Connecting...',
-      disconnectButton: 'Disconnect',
+      name: 'Sign-in status',
+      connectButton: 'Password sign-in',
+      connectingButton: 'Signing in...',
+      disconnectButton: 'Sign out',
       changeMasterPasswordButton: 'Change master password'
     },
     remoteVaultRoot: {
@@ -179,13 +178,13 @@ export const en = {
       credentialsDisclosure: '⚠️ Your credentials are never stored or logged.'
     },
     login: {
-      title: 'Connect to Proton Drive',
+      title: 'Sign into Proton Drive',
       emailName: 'Email',
       emailDescription: 'Your Proton account email address.',
       emailPlaceholder: 'john.shepard@proton.me',
       passwordName: 'Password',
       passwordDescription: 'Never stored. Used only for this login attempt.',
-      submit: 'Connect'
+      submit: 'Sign in'
     },
     twoFactor: {
       title: 'Two-factor authentication required',

@@ -8,13 +8,20 @@ describe('i18n fallback resolution', () => {
 
     expect(service.t.commands.pushVault).toBe('Push vault to Proton Drive');
     expect(service.t.actions.notices.pushCompleted).toBe('Push completed.');
-    expect(service.t.settings.title).toBe('Proton Drive Sync');
+    expect(service.t.settings.disclaimerBody).toBe(
+      'This plugin is an unofficial, third-party integration with Proton Drive.'
+    );
+    expect(service.t.settings.disclosureCredentials).toBe(
+      'Password sign-in will require you to enter your Proton credentials. These are never stored or logged.'
+    );
+    expect(service.t.settings.connectionStatus.browserButton).toBe('Browser sign-in');
+    expect(service.t.settings.connectionStatus.connectButton).toBe('Password sign-in');
   });
 
   it('falls back to English for unknown locales', () => {
     const service = initI18n('xx-ZZ');
 
     expect(service.t.commands.pullVault).toBe('Pull vault from Proton Drive');
-    expect(service.t.modals.login.title).toBe('Connect to Proton Drive');
+    expect(service.t.modals.login.title).toBe('Sign into Proton Drive');
   });
 });
