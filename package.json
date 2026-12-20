@@ -31,7 +31,7 @@
     ]
   },
   "dependencies": {
-    "@noble/hashes": "^2.5.0",
+    "@noble/hashes": "^2.5.1",
     "@protontech/drive-sdk": "^0.25.0",
     "bcryptjs": "^3.0.3",
     "buffer": "^6.0.3",
@@ -57,9 +57,9 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",
     "obsidian": "^1.16.0",
-    "prettier": "^3.10.2",
+    "prettier": "^3.10.3",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.75.0",
+    "typescript-eslint": "^8.76.0",
     "vitest": "^5.1.2"
   }
 }
