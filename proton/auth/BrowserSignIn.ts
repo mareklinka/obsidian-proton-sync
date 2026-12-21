@@ -6,8 +6,11 @@ import type { ProtonSession } from './ProtonSession';
 
 const ACCOUNT_ORIGIN = 'https://account.proton.me';
 const POLL_INTERVAL_MS = 5000;
+const POLL_RETRY_INITIAL_DELAY_MS = 1000;
+const POLL_RETRY_MAX_DELAY_MS = 30_000;
 const SIGN_IN_TIMEOUT_MS = 10 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 30_000;
+const SIGN_IN_EXPIRED_MESSAGE = 'Browser sign-in expired after 10 minutes. Reconnect to try again.';
 
 export class BrowserSignInError extends Error {
   public constructor(
@@ -16,6 +19,13 @@ export class BrowserSignInError extends Error {
   ) {
     super(message);
     this.name = 'BrowserSignInError';
+  }
+}
+
+class BrowserPollTransportError extends BrowserSignInError {
+  public constructor(stage: string) {
+    super('failed', `${stage}: network request failed.`);
+    this.name = 'BrowserPollTransportError';
   }
 }
 
@@ -99,7 +109,7 @@ function checkCancelled(signal: AbortSignal): void {
   }
 }
 
-function waitForPoll(signal: AbortSignal): Promise<void> {
+function waitForPoll(signal: AbortSignal, delayMs = POLL_INTERVAL_MS): Promise<void> {
   return new Promise((resolve, reject) => {
     const onAbort = (): void => {
       clearTimeout(timer);
@@ -109,7 +119,7 @@ function waitForPoll(signal: AbortSignal): Promise<void> {
     const timer = setTimeout(() => {
       signal.removeEventListener('abort', onAbort);
       resolve();
-    }, POLL_INTERVAL_MS);
+    }, delayMs);
     signal.addEventListener('abort', onAbort, { once: true });
     if (signal.aborted) {
       onAbort();
@@ -143,11 +153,15 @@ async function request(
   signal: AbortSignal,
   credentials?: Credentials,
   lateKind?: 'init' | 'poll',
-  timeoutMs = REQUEST_TIMEOUT_MS
+  timeoutMs = REQUEST_TIMEOUT_MS,
+  retryableTransportError = false,
+  signInDeadline?: number
 ): Promise<RequestUrlResponse> {
   checkCancelled(signal);
   return new Promise((resolve, reject) => {
     let settled = false;
+    let timedOut = false;
+    const startedAt = Date.now();
     const finish = (): void => {
       settled = true;
       clearTimeout(timer);
@@ -161,6 +175,14 @@ async function request(
     };
     const timer = setTimeout(() => {
       if (!settled) {
+        if (signInDeadline !== undefined && Date.now() >= signInDeadline) {
+          finish();
+          reject(
+            new BrowserSignInError('timeout', 'Browser sign-in expired after 10 minutes. Reconnect to try again.')
+          );
+          return;
+        }
+        timedOut = true;
         finish();
         reject(new BrowserSignInError('timeout', `${stage}: request timed out. Reconnect to try again.`));
       }
@@ -171,27 +193,106 @@ async function request(
       headers['x-pm-uid'] = credentials.uid;
       headers.authorization = `Bearer ${credentials.accessToken}`;
     }
-    void Promise.resolve()
-      .then(() => requestUrl({ url: `${PROTON_BASE_URL}${path}`, method, headers, throw: false }))
-      .then(
-        response => {
-          if (settled) {
-            // requestUrl cannot be aborted. Revoke a session arriving after Cancel
-            // or a timeout instead of letting it escape the abandoned attempt.
-            void cleanupLateResponse(appVersion, response, lateKind);
-            return;
-          }
+    let requestPromise: Promise<RequestUrlResponse>;
+    try {
+      requestPromise = Promise.resolve(requestUrl({ url: `${PROTON_BASE_URL}${path}`, method, headers, throw: false }));
+    } catch {
+      finish();
+      reject(new BrowserSignInError('failed', `${stage}: network request failed.`));
+      return;
+    }
+    void requestPromise.then(
+      response => {
+        if (!settled && signInDeadline !== undefined && Date.now() >= signInDeadline) {
+          void cleanupLateResponse(appVersion, response, lateKind);
           finish();
-          resolve(response);
-        },
-        () => {
+          reject(new BrowserSignInError('timeout', SIGN_IN_EXPIRED_MESSAGE));
+          return;
+        }
+        if (settled || timedOut || Date.now() - startedAt >= timeoutMs) {
+          // requestUrl cannot be aborted. Revoke a session arriving after Cancel
+          // or a timeout instead of letting it escape the abandoned attempt.
+          void cleanupLateResponse(appVersion, response, lateKind);
           if (!settled) {
             finish();
-            reject(new BrowserSignInError('failed', `${stage}: network request failed.`));
+            reject(new BrowserSignInError('timeout', `${stage}: request timed out. Reconnect to try again.`));
           }
+          return;
         }
-      );
+        finish();
+        resolve(response);
+      },
+      () => {
+        if (settled) {
+          return;
+        }
+        if (signInDeadline !== undefined && Date.now() >= signInDeadline) {
+          finish();
+          reject(new BrowserSignInError('timeout', SIGN_IN_EXPIRED_MESSAGE));
+          return;
+        }
+        if (timedOut || Date.now() - startedAt >= timeoutMs) {
+          finish();
+          reject(new BrowserSignInError('timeout', `${stage}: request timed out. Reconnect to try again.`));
+          return;
+        }
+        finish();
+        reject(
+          retryableTransportError
+            ? new BrowserPollTransportError(stage)
+            : new BrowserSignInError('failed', `${stage}: network request failed.`)
+        );
+      }
+    );
   });
+}
+
+async function requestPollWithRetry(
+  appVersion: string,
+  selector: string,
+  signal: AbortSignal,
+  deadline: number
+): Promise<RequestUrlResponse> {
+  let retryDelayMs = POLL_RETRY_INITIAL_DELAY_MS;
+  while (true) {
+    checkCancelled(signal);
+    if (Date.now() >= deadline) {
+      throw new BrowserSignInError('timeout', SIGN_IN_EXPIRED_MESSAGE);
+    }
+    try {
+      const response = await request(
+        'Check browser sign-in',
+        `/auth/v4/sessions/forks/${encodeURIComponent(selector)}`,
+        'GET',
+        appVersion,
+        signal,
+        undefined,
+        'poll',
+        REQUEST_TIMEOUT_MS,
+        true,
+        deadline
+      );
+      if (Date.now() >= deadline) {
+        void cleanupLateResponse(appVersion, response, 'poll');
+        throw new BrowserSignInError('timeout', SIGN_IN_EXPIRED_MESSAGE);
+      }
+      return response;
+    } catch (error) {
+      if (!(error instanceof BrowserPollTransportError)) {
+        throw error;
+      }
+      checkCancelled(signal);
+      if (Date.now() >= deadline) {
+        throw new BrowserSignInError('timeout', SIGN_IN_EXPIRED_MESSAGE);
+      }
+      await waitForPoll(signal, retryDelayMs);
+      checkCancelled(signal);
+      if (Date.now() >= deadline) {
+        throw new BrowserSignInError('timeout', SIGN_IN_EXPIRED_MESSAGE);
+      }
+      retryDelayMs = Math.min(retryDelayMs * 2, POLL_RETRY_MAX_DELAY_MS);
+    }
+  }
 }
 
 async function cleanupLateResponse(
@@ -260,15 +361,11 @@ export async function authenticateInBrowser(
 
     while (Date.now() < deadline) {
       await waitForPoll(signal);
-      const response = await request(
-        'Check browser sign-in',
-        `/auth/v4/sessions/forks/${encodeURIComponent(selector)}`,
-        'GET',
-        appVersion,
-        signal,
-        undefined,
-        'poll'
-      );
+      checkCancelled(signal);
+      if (Date.now() >= deadline) {
+        throw new BrowserSignInError('timeout', SIGN_IN_EXPIRED_MESSAGE);
+      }
+      const response = await requestPollWithRetry(appVersion, selector, signal, deadline);
       if (response.status === 422) {
         continue; // Official SDK's pending response; bounded by the deadline.
       }
@@ -316,7 +413,7 @@ export async function authenticateInBrowser(
         accountName: typeof user.Email === 'string' ? user.Email : typeof user.Name === 'string' ? user.Name : ''
       };
     }
-    throw new BrowserSignInError('timeout', 'Browser sign-in expired after 10 minutes. Reconnect to try again.');
+    throw new BrowserSignInError('timeout', SIGN_IN_EXPIRED_MESSAGE);
   } catch (error) {
     if (error instanceof BrowserSignInError) {
       throw error;
@@ -326,10 +423,10 @@ export async function authenticateInBrowser(
     key.fill(0);
     if (!completed) {
       if (session) {
-        await revokeBrowserSession(appVersion, session);
+        void revokeBrowserSession(appVersion, session);
       }
       if (selector) {
-        await invalidateSelector(appVersion, selector);
+        void invalidateSelector(appVersion, selector);
       }
     }
   }
